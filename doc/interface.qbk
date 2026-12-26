@@ -335,6 +335,14 @@ Just as for the key type of std::sets and maps
 template parameter `Compare`  is required to be a 
 [@http://en.wikipedia.org/wiki/Strict_weak_ordering strict weak ordering] on `DomainT`.
 
+[note For continuous intervals, `length` and `distance` assume that the
+ordering agrees with subtraction on the domain. For example, with
+`continuous_interval<double, std::greater>`, the closed intervals from
+`9` to `8` and from `5` to `3` are both nonempty. However, the length of
+the second interval is computed as `3 - 5` and the distance between them
+as `5 - 8`. Use ascending endpoints and the default `std::less` ordering
+for nonnegative lengths and distances on numeric domains.]
+
 Finally, if `DomainT` is an integral type, `DomainT` needs to
 be `incrementable` and `decrementable`. This [''bicrementability']
 needs to be implemented on the smallest possible unit of the
