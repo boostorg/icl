@@ -12,6 +12,7 @@ Copyright (c) 2010-2010: Joachim Faulhaber
 #include <boost/core/ignore_unused.hpp>
 #include <boost/utility/enable_if.hpp>
 #include <boost/type_traits/is_integral.hpp>
+#include <boost/type_traits/make_unsigned.hpp>
 #include <boost/mpl/and.hpp>
 #include <boost/mpl/or.hpp>
 #include <boost/mpl/not.hpp>
@@ -1484,6 +1485,25 @@ between(const Type& left, const Type& right)
 //==============================================================================
 //= Distance
 //==============================================================================
+namespace detail
+{
+    template<class DiffT, class DomainT>
+    DiffT discrete_gap(DomainT a, DomainT b, boost::true_type)
+    {
+        // The endpoint difference can overflow even when the gap fits.
+        typedef typename boost::make_unsigned<decltype(a - b)>::type Unsigned;
+        const Unsigned low  = static_cast<Unsigned>((std::min)(a, b));
+        const Unsigned high = static_cast<Unsigned>((std::max)(a, b));
+        return static_cast<DiffT>(high - low - 1);
+    }
+
+    template<class DiffT, class DomainT>
+    DiffT discrete_gap(const DomainT& a, const DomainT& b, boost::false_type)
+    {
+        return static_cast<DiffT>(icl::pred(b - a));
+    }
+}
+
 template<class Type>
 typename boost::
 enable_if< mpl::and_< is_interval<Type>
@@ -1494,13 +1514,14 @@ enable_if< mpl::and_< is_interval<Type>
 distance(const Type& x1, const Type& x2)
 {
     typedef typename difference_type_of<interval_traits<Type> >::type difference_type;
+    typedef boost::is_integral<typename interval_traits<Type>::domain_type> integral;
 
     if(icl::is_empty(x1) || icl::is_empty(x2))
         return icl::identity_element<difference_type>::value();
     else if(domain_less<Type>(last(x1), first(x2)))
-        return static_cast<difference_type>(icl::pred(first(x2) - last(x1)));
+        return detail::discrete_gap<difference_type>(last(x1), first(x2), integral());
     else if(domain_less<Type>(last(x2), first(x1)))
-        return static_cast<difference_type>(icl::pred(first(x1) - last(x2)));
+        return detail::discrete_gap<difference_type>(last(x2), first(x1), integral());
     else
         return icl::identity_element<difference_type>::value();
 }
