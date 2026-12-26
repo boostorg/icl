@@ -16,6 +16,7 @@ Copyright (c) 2026: Joachim Faulhaber
 #include <boost/icl/closed_interval.hpp>
 #include <boost/icl/open_interval.hpp>
 #include <boost/cstdint.hpp>
+#include <functional>
 #include <limits>
 
 
@@ -71,6 +72,25 @@ void check_cardinality_at_limits()
 }
 
 // 
+// https://github.com/boostorg/icl/issues/65
+BOOST_AUTO_TEST_CASE(issue_65_discrete_distance_at_domain_limits)
+{
+    typedef closed_interval<int> Interval;
+    const int high = (std::numeric_limits<int>::max)();
+    const Interval left(-1, -1), right(high, high);
+
+    BOOST_CHECK_EQUAL(icl::distance(left, right), high);
+    BOOST_CHECK_EQUAL(icl::distance(right, left), high);
+    BOOST_CHECK_EQUAL(icl::distance(Interval(high - 1, high - 1), right), 0);
+
+    typedef closed_interval<unsigned> Unsigned;
+    const unsigned max_u = (std::numeric_limits<unsigned>::max)();
+    BOOST_CHECK_EQUAL(icl::distance(Unsigned(0, 0), Unsigned(max_u, max_u)), max_u - 1);
+
+    typedef discrete_interval<int, std::greater> Reverse;
+    BOOST_CHECK_EQUAL(icl::distance(Reverse::closed(9, 8), Reverse::closed(5, 3)), 2);
+}
+
 // https://github.com/boostorg/icl/issues/41
 // https://github.com/boostorg/icl/issues/63
 BOOST_AUTO_TEST_CASE(issue_41_cardinality_at_domain_limits_plus_decrementing_domains)
